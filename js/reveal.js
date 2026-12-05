@@ -43,6 +43,7 @@
   $('hello').textContent = `¡Hola, ${data.g}! 👋`;
   $('eventTitle').textContent = data.e || 'Amigo Invisible';
   $('receiver').textContent = data.r;
+  if (data.p) $('secretNote').textContent = '🧪 Este es un sorteo de prueba: el de verdad se hace aparte y puede salir otra persona.';
   const details = [
     data.b ? `<span>💶 ${AI.escapeHtml(data.b)}</span>` : '',
     data.d ? `<span>📅 ${AI.escapeHtml(AI.formatDate(data.d))}</span>` : ''

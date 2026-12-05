@@ -58,7 +58,8 @@
     el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', () => {
       set(el.type === 'checkbox' ? el.checked : el.value.trim());
       save();
-      if (id === 'testMode') renderTestMode();
+      // Un sorteo hecho en modo prueba nunca pasa al envío real (ni al revés): al cambiar, se descarta
+      if (id === 'testMode') { renderTestMode(); invalidateDraw(); save(); }
       if (id.startsWith('ejs')) renderConfigStatus();
     });
   }
@@ -439,6 +440,7 @@
   function buildLink(giver, receiver, drawId) {
     const token = AI.encodeToken({
       i: drawId, // identifica el sorteo: los enlaces de pruebas viejas no lo tienen
+      ...(state.testMode ? { p: 1 } : {}), // enlace de un sorteo de prueba
       g: giver.name, r: receiver.name,
       e: state.event.name, b: state.event.budget, d: state.event.date,
       ...(receiver.notes ? { n: receiver.notes } : {}) // comentarios de quien recibe
@@ -511,6 +513,11 @@
 
   async function sendAll(onlyFailed) {
     if (sending) return;
+    // Doble control: un sorteo de prueba no se envía de verdad
+    if (!!state.drawTest !== !!state.testMode) {
+      invalidateDraw(); save();
+      return toast('Ese sorteo era de prueba. Tocá «Sortear» para hacer uno nuevo y enviarlo de verdad.', 5000);
+    }
     sending = true;
     $('drawBtn').disabled = $('retryBtn').disabled = $('secretBtn').disabled = true;
     for (const entry of state.draw) {
@@ -553,6 +560,7 @@
 
     const drawId = uid();
     state.drawId = drawId;
+    state.drawTest = !!state.testMode;
     state.draw = state.participants.map(p => ({
       id: p.id,
       to: assign[p.id],
