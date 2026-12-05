@@ -263,6 +263,20 @@ details[open] > summary { margin-bottom: 12px; }
 .pairs li b:last-of-type { color: var(--green); }
 .pairs span { color: var(--muted); font-size: .9rem; }
 .pairs i { font-style: normal; color: var(--coral); font-weight: 700; }
+.mode__step { display: grid; gap: 12px; }
+.mode__title { margin: 0; font-family: 'Fredoka'; font-weight: 600; font-size: 1.1rem; }
+.mode__opt {
+  display: flex; gap: 12px; align-items: flex-start; text-align: left;
+  font: inherit; color: var(--ink); cursor: pointer;
+  padding: 14px; border-radius: 16px; border: 2px solid var(--line); background: #fffaf6;
+  transition: border-color .15s, transform .1s;
+}
+.mode__opt:hover { border-color: var(--coral); }
+.mode__opt:active { transform: scale(.98); }
+.mode__opt b { display: block; font-size: 1.02rem; }
+.mode__opt small { display: block; color: var(--muted); font-size: .88rem; margin-top: 2px; }
+.mode__icon { font-size: 1.8rem; line-height: 1; }
+.mode__info { margin: 0; padding: 12px 14px; border-radius: 14px; background: #fff4ec; font-size: .95rem; }
 #simDialog .secret { display: grid; gap: 12px; }
 .sim-count { margin: 0; padding: 10px 12px; border-radius: 12px; background: #eef8f6; font-weight: 700; color: var(--green); }
 .sim-count small { display: block; font-weight: 600; font-size: .85rem; color: var(--ink); opacity: .75; }

@@ -569,12 +569,48 @@
       confirm('Ya enviaste correos de este sorteo. Si sorteás de nuevo, esos enlaces quedan desactualizados. ¿Seguir?');
   }
 
-  $('drawBtn').addEventListener('click', () => {
+  /* Antes de sortear se elige: revisar el resultado o enviarlo sin que nadie lo vea */
+  function askMode() {
+    const err = validate();
+    if (err) return toast(err);
     if (!canRedraw()) return;
+    $('modeChoose').classList.remove('hidden');
+    $('modeBlind').classList.add('hidden');
+    $('modeDialog').showModal();
+  }
+  $('drawBtn').addEventListener('click', askMode);
+  $('redrawBtn').addEventListener('click', askMode);
+
+  $('modeReview').addEventListener('click', () => {
+    $('modeDialog').close();
     if (runDraw()) openReview();
   });
-  $('redrawBtn').addEventListener('click', () => {
-    if (canRedraw() && runDraw()) openReview();
+  $('modeBlindBtn').addEventListener('click', () => {
+    const n = state.participants.length;
+    $('blindInfo').innerHTML = state.testMode
+      ? `🧪 <b>Modo prueba activado:</b> los ${n} correos te llegan a vos, así que al abrirlos vas a ver el resultado. Para no verlo, desactivá el modo prueba.`
+      : `Se va a hacer el sorteo y se van a enviar <b>${n} correos</b> a los participantes de verdad. Nadie ve el resultado en esta pantalla, ni siquiera vos.`;
+    $('modeChoose').classList.add('hidden');
+    $('modeBlind').classList.remove('hidden');
+  });
+  $('blindBack').addEventListener('click', () => {
+    $('modeBlind').classList.add('hidden');
+    $('modeChoose').classList.remove('hidden');
+  });
+  $('blindSend').addEventListener('click', () => {
+    if (!ejsReady()) {
+      $('modeDialog').close();
+      $('mailConfig').open = true;
+      $('mailConfig').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return toast('Primero configurá EmailJS ✉️', 4500);
+    }
+    $('modeDialog').close();
+    if (!runDraw()) return; // las reglas se controlan igual: si algo falla, no sale nada
+    $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    sendAll(true);
+  });
+  $('modeDialog').addEventListener('click', ev => {
+    if (ev.target.matches('[data-close]') || ev.target === $('modeDialog')) $('modeDialog').close();
   });
   $('retryBtn').addEventListener('click', () => {
     if (!ejsReady()) { $('mailConfig').open = true; return toast('Primero configurá EmailJS ✉️'); }

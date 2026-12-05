@@ -157,6 +157,33 @@
     <iframe id="previewFrame" title="Vista previa del correo"></iframe>
   </dialog>
 
+  <!-- Modal: cómo enviar el sorteo -->
+  <dialog id="modeDialog" class="dialog dialog--small">
+    <div class="dialog__head">
+      <b>🎲 Sortear</b>
+      <button class="btn btn--ghost btn--sm" data-close type="button">Cerrar ✕</button>
+    </div>
+    <div class="secret mode">
+      <div id="modeChoose" class="mode__step">
+        <p class="mode__title">¿Querés ver el resultado antes de enviarlo?</p>
+        <button id="modeReview" class="mode__opt" type="button">
+          <span class="mode__icon">👀</span>
+          <span><b>Revisar antes de enviar</b><small>Ves quién le regala a quién (con tu código) y después confirmás el envío.</small></span>
+        </button>
+        <button id="modeBlindBtn" class="mode__opt" type="button">
+          <span class="mode__icon">🙈</span>
+          <span><b>Enviar sin mirar</b><small>Ideal si participás: nadie ve el resultado, ni vos. Las reglas se respetan igual.</small></span>
+        </button>
+      </div>
+      <div id="modeBlind" class="mode__step hidden">
+        <p class="mode__title">🙈 Enviar sin mirar</p>
+        <p id="blindInfo" class="mode__info"></p>
+        <button id="blindSend" class="btn btn--primary btn--big" type="button">📨 Sortear y enviar</button>
+        <button id="blindBack" class="btn btn--ghost" type="button">← Volver</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Modal sorteos de prueba -->
   <dialog id="simDialog" class="dialog dialog--small">
     <div class="dialog__head">
