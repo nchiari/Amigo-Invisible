@@ -708,6 +708,48 @@
   });
   $('secretDialog').addEventListener('close', resetSecret);
 
+  /* ---------- Sorteos de prueba: no tocan el sorteo real ni envían nada ---------- */
+  let sim = { runs: 0, ok: 0, seen: new Set() };
+
+  function simRun() {
+    if (state.participants.length < 3) { $('simDialog').close(); return toast('Necesitás al menos 3 participantes 🧑‍🤝‍🧑'); }
+    let assign = solve(state.avoidPairs);
+    if (!assign && state.avoidPairs) assign = solve(false);
+    if (!assign) { $('simDialog').close(); return toast('😵 Con estas reglas no hay sorteo posible.', 4500); }
+
+    // Cada regla se comprueba contra este sorteo, una por una
+    const checks = ruleItems().map(it => ({
+      text: it.text,
+      ok: it.group.every(r => it.type === 'force' ? assign[r.from] === r.to : assign[r.from] !== r.to)
+    }));
+    const allOk = !checkRules(assign) && checks.every(c => c.ok);
+    sim.runs++; if (allOk) sim.ok++;
+    sim.seen.add(state.participants.map(p => assign[p.id]).join(','));
+    const varied = sim.seen.size;
+
+    $('simCount').innerHTML = `Prueba nº ${sim.runs} · ${allOk ? '✅' : '⚠️'} Reglas cumplidas en ${sim.ok} de ${sim.runs}`
+      + `<small>${varied === 1 ? 'Hasta ahora salió siempre la misma combinación' : `Salieron ${varied} combinaciones distintas`}`
+      + `${sim.runs >= 5 && varied === 1 ? '. Las reglas dejan muy poco lugar al azar: el resultado ya está casi definido.' : '.'}</small>`;
+    $('simCount').classList.toggle('sim-count--bad', sim.ok !== sim.runs);
+    $('simList').innerHTML = state.participants.map(p => {
+      const r = byId(assign[p.id]);
+      return `<li><b>${AI.escapeHtml(p.name)}</b><span>🎁 →</span><b>${AI.escapeHtml(r.name)}</b>${assign[r.id] === p.id ? '<i title="Se regalan entre sí">⇄</i>' : ''}</li>`;
+    }).join('');
+    $('simRules').innerHTML = checks.length
+      ? checks.map(c => `<li class="${c.ok ? '' : 'is-bad'}"><span>${c.ok ? '✅' : '❌'}</span><span>${c.text}</span></li>`).join('')
+      : '<li><span>ℹ️</span><span>No hay reglas cargadas: el sorteo es libre.</span></li>';
+  }
+
+  $('simBtn').addEventListener('click', () => {
+    sim = { runs: 0, ok: 0, seen: new Set() };
+    $('simDialog').showModal();
+    simRun();
+  });
+  $('simAgain').addEventListener('click', simRun);
+  $('simDialog').addEventListener('click', ev => {
+    if (ev.target.matches('[data-close]') || ev.target === $('simDialog')) $('simDialog').close();
+  });
+
   /* ---------- Vista previa ---------- */
   $('previewBtn').addEventListener('click', () => {
     const sample = state.participants[0] || { name: 'Nancy' };

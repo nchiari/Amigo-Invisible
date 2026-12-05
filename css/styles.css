@@ -263,6 +263,14 @@ details[open] > summary { margin-bottom: 12px; }
 .pairs li b:last-of-type { color: var(--green); }
 .pairs span { color: var(--muted); font-size: .9rem; }
 .pairs i { font-style: normal; color: var(--coral); font-weight: 700; }
+#simDialog .secret { display: grid; gap: 12px; }
+.sim-count { margin: 0; padding: 10px 12px; border-radius: 12px; background: #eef8f6; font-weight: 700; color: var(--green); }
+.sim-count small { display: block; font-weight: 600; font-size: .85rem; color: var(--ink); opacity: .75; }
+.sim-count--bad { background: #fdeced; color: var(--red); }
+.sim-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: .9rem; }
+.sim-rules li { display: flex; gap: 8px; padding: 8px 10px; border-radius: 10px; background: #fffaf6; }
+.sim-rules li.is-bad { background: #fdeced; }
+#simBtn small { font-weight: 600; opacity: .7; }
 
 /* ---------- Dialog / toast ---------- */
 .dialog {

@@ -100,6 +100,8 @@
         <p id="ruleStatus" class="rule-status hidden"></p>
 
         <label class="check check--soft"><input id="avoidPairs" type="checkbox" checked> <span>🔁 Evitar que dos personas se regalen entre sí <small>(salvo las que fijes con «tiene que regalarle a»)</small></span></label>
+
+        <button id="simBtn" class="btn btn--ghost" type="button">🎲 Probar las reglas <small>(no envía nada)</small></button>
       </details>
     </section>
 
@@ -153,6 +155,21 @@
       <button class="btn btn--ghost btn--sm" data-close type="button">Cerrar ✕</button>
     </div>
     <iframe id="previewFrame" title="Vista previa del correo"></iframe>
+  </dialog>
+
+  <!-- Modal sorteos de prueba -->
+  <dialog id="simDialog" class="dialog dialog--small">
+    <div class="dialog__head">
+      <b>🎲 Sorteo de prueba</b>
+      <button class="btn btn--ghost btn--sm" data-close type="button">Cerrar ✕</button>
+    </div>
+    <div class="secret">
+      <p class="hint">No se envía ningún correo ni se guarda nada: es solo para comprobar que las reglas se cumplen. El sorteo de verdad se hace aparte, con «Sortear».</p>
+      <p id="simCount" class="sim-count"></p>
+      <ul id="simList" class="pairs"></ul>
+      <ul id="simRules" class="sim-rules"></ul>
+      <button id="simAgain" class="btn btn--primary btn--big" type="button">🔄 Otro sorteo de prueba</button>
+    </div>
   </dialog>
 
   <!-- Modal resultados (con código) -->
