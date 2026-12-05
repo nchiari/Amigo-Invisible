@@ -9,7 +9,8 @@
     participants: [],
     subject: '🎁 ¡Ya tenemos amigo invisible!',
     message: 'Este año jugamos al amigo invisible 🎄✨\nTocá el botón para descubrir a quién le vas a regalar. ¡Shhh, es secreto! 🤫',
-    forced: [],
+    forced: [],  // «tiene que regalarle a»
+    blocked: [], // «no puede regalarle a»
     avoidPairs: true,
     ejs: { key: '', service: '', template: '' },
     fromName: '',
@@ -28,7 +29,7 @@
     try {
       const saved = JSON.parse(localStorage.getItem(STORE));
       if (!saved) return structuredClone(defaults);
-      delete saved.excluded; // opción eliminada: que no quede ninguna regla oculta
+      delete saved.excluded; // formato viejo de las exclusiones: no se reutiliza
       // Un envío cortado por un F5 queda para reintentar
       (saved.draw || []).forEach(e => { if (e.status === 'sending') { e.status = 'error'; e.error = 'Se interrumpió al recargar'; } });
       return { ...structuredClone(defaults), ...saved };
@@ -96,11 +97,12 @@
     if (state.open[id]) el.open = true;
     el.addEventListener('toggle', () => { state.open[id] = el.open; save(); });
   });
-  ['forceMutual'].forEach(id => {
+  ['ruleMutual'].forEach(id => {
     const el = $(id);
     if (id in state.drafts) el.checked = state.drafts[id];
     el.addEventListener('change', () => { state.drafts[id] = el.checked; save(); });
   });
+  $('ruleMutual').addEventListener('change', () => renderBuilder());
   const clearDrafts = (...ids) => { ids.forEach(id => delete state.drafts[id]); save(); };
 
   function renderTestMode() {
@@ -175,6 +177,7 @@
   function removeParticipant(id) {
     state.participants = state.participants.filter(p => p.id !== id);
     state.forced = state.forced.filter(r => r.from !== id && r.to !== id);
+    state.blocked = state.blocked.filter(r => r.from !== id && r.to !== id);
     invalidateDraw();
     save(); renderAll();
   }
@@ -231,49 +234,124 @@
     if (byId(prev)) sel.value = prev;
   }
 
-  $('addForce').addEventListener('click', () => {
-    const from = $('forceFrom').value, to = $('forceTo').value;
+  /* Constructor de reglas: «A [tiene que / no puede] regalarle a B» */
+  const nameOf = id => byId(id)?.name || '¿?';
+  let ruleType = state.drafts.ruleType === 'block' ? 'block' : 'force';
+
+  document.querySelectorAll('.seg__opt').forEach(b => b.addEventListener('click', () => {
+    ruleType = b.dataset.type;
+    state.drafts.ruleType = ruleType; save();
+    renderBuilder();
+  }));
+  ['ruleFrom', 'ruleTo'].forEach(id => $(id).addEventListener('change', renderBuilder));
+
+  // Frase que explica la regla antes de añadirla
+  function ruleSentence(type, a, b, both) {
+    const A = `<b>${AI.escapeHtml(nameOf(a))}</b>`, B = `<b>${AI.escapeHtml(nameOf(b))}</b>`;
+    if (type === 'force') return both ? `${A} y ${B} se regalan entre sí.` : `${A} tiene que regalarle a ${B}.`;
+    return both ? `${A} y ${B} no pueden regalarse entre sí.` : `${A} no puede regalarle a ${B}.`;
+  }
+
+  function renderBuilder() {
+    document.querySelectorAll('.seg__opt').forEach(b => {
+      const on = b.dataset.type === ruleType;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-checked', on);
+    });
+    $('advanced').dataset.rule = ruleType;
+    const a = $('ruleFrom').value, b = $('ruleTo').value;
+    $('ruleMutualLabel').textContent = a && b && a !== b
+      ? `Y también ${nameOf(b)} → ${nameOf(a)}`
+      : 'Y también al revés';
+    const ready = a && b && a !== b;
+    $('rulePreview').innerHTML = ready ? ruleSentence(ruleType, a, b, $('ruleMutual').checked) : '';
+    $('rulePreview').classList.toggle('hidden', !ready);
+  }
+
+  const same = (r, from, to) => r.from === from && r.to === to;
+
+  $('addRule').addEventListener('click', () => {
+    const from = $('ruleFrom').value, to = $('ruleTo').value;
     if (!from || !to) return toast('Elegí las dos personas 👆');
-    if (from === to) return toast('No se puede regalar a sí mismo 😅');
+    if (from === to) return toast('Nadie se regala a sí mismo 😅');
     const pairs = [{ from, to }];
-    if ($('forceMutual').checked) pairs.push({ from: to, to: from });
-    const givers = pairs.map(p => p.from);
-    // Las reglas viejas de estas mismas personas se reemplazan
-    const others = state.forced.filter(r => !givers.includes(r.from));
-    for (const p of pairs) {
-      if (others.some(r => r.to === p.to)) return toast(`A ${byId(p.to).name} ya le regala otra persona fija`);
+    if ($('ruleMutual').checked) pairs.push({ from: to, to: from });
+
+    let forced = state.forced, blocked = state.blocked;
+    if (ruleType === 'force') {
+      for (const p of pairs) {
+        if (blocked.some(r => same(r, p.from, p.to))) return toast(`Ya hay una regla de que ${nameOf(p.from)} no puede regalarle a ${nameOf(p.to)}. Quitala primero.`, 4500);
+      }
+      // Cada persona tiene una sola regla «tiene que»: la nueva reemplaza a la vieja
+      const givers = pairs.map(p => p.from);
+      const others = forced.filter(r => !givers.includes(r.from));
+      for (const p of pairs) {
+        const taken = others.find(r => r.to === p.to);
+        if (taken) return toast(`A ${nameOf(p.to)} ya tiene que regalarle ${nameOf(taken.from)}.`, 4500);
+      }
+      forced = others.concat(pairs);
+    } else {
+      for (const p of pairs) {
+        if (forced.some(r => same(r, p.from, p.to))) return toast(`Ya está fijado que ${nameOf(p.from)} le regala a ${nameOf(p.to)}. Quitá esa regla primero.`, 4500);
+      }
+      blocked = blocked.concat(pairs.filter(p => !blocked.some(r => same(r, p.from, p.to))));
     }
-    state.forced = others.concat(pairs);
+
+    // Antes de guardarla, se comprueba que el sorteo siga siendo posible
+    if (state.participants.length >= 3 && !solve(false, forced, blocked)) {
+      return toast('😵 Con esa regla nadie podría completar el sorteo. Probá con otra.', 4500);
+    }
+    state.forced = forced; state.blocked = blocked;
     invalidateDraw(); save(); renderRules(true);
+    toast('✅ Regla añadida');
   });
 
-  // Muestra A ⇄ B en una sola línea cuando la regla va en los dos sentidos
-  function renderRuleList(listId, key, label, mutualLabel) {
-    const ul = $(listId);
+  // Una línea por regla; si va en los dos sentidos, se muestra una sola vez
+  function ruleItems() {
+    const items = [];
+    [['force', 'forced'], ['block', 'blocked']].forEach(([type, key]) => {
+      const rules = state[key], shown = new Set();
+      rules.forEach(r => {
+        if (shown.has(r)) return;
+        const back = rules.find(o => same(o, r.to, r.from));
+        const group = back ? [r, back] : [r];
+        group.forEach(g => shown.add(g));
+        items.push({ type, key, group, text: ruleSentence(type, r.from, r.to, !!back) });
+      });
+    });
+    return items;
+  }
+
+  function renderRules(reset) {
+    ['ruleFrom', 'ruleTo'].forEach(id => {
+      if (reset) $(id).value = '';
+      fillSelect($(id));
+    });
+    renderBuilder();
+
+    const ul = $('ruleList');
     ul.innerHTML = '';
-    const rules = state[key];
-    const shown = new Set();
-    rules.forEach(r => {
-      if (shown.has(r)) return;
-      const back = rules.find(o => o.from === r.to && o.to === r.from);
-      const group = back ? [r, back] : [r];
-      group.forEach(g => shown.add(g));
+    const items = ruleItems();
+    items.forEach(it => {
       const li = document.createElement('li');
-      li.innerHTML = `<span>${AI.escapeHtml(byId(r.from)?.name)} <i>${back ? mutualLabel : label}</i> ${AI.escapeHtml(byId(r.to)?.name)}</span><button class="icon-btn" type="button" aria-label="Quitar regla">✕</button>`;
+      li.className = 'rule rule--' + it.type;
+      li.innerHTML = `<span class="rule__icon">${it.type === 'force' ? '✅' : '🚫'}</span><span class="rule__text">${it.text}</span><button class="icon-btn" type="button" aria-label="Quitar regla">✕</button>`;
       li.querySelector('button').addEventListener('click', () => {
-        state[key] = state[key].filter(x => !group.includes(x));
+        state[it.key] = state[it.key].filter(x => !it.group.includes(x));
         invalidateDraw(); save(); renderRules();
       });
       ul.appendChild(li);
     });
-  }
 
-  function renderRules(reset) {
-    ['forceFrom', 'forceTo'].forEach(id => {
-      if (reset) $(id).value = '';
-      fillSelect($(id));
-    });
-    renderRuleList('forceList', 'forced', '→ regala a →', '⇄ se regalan entre sí ⇄');
+    // Aviso en vivo: si al quitar gente las reglas dejan de cerrar, se ve acá
+    const st = $('ruleStatus');
+    const check = items.length && state.participants.length >= 3;
+    const ok = check && !!solve(false);
+    st.classList.toggle('hidden', !check);
+    st.classList.toggle('rule-status--bad', check && !ok);
+    st.textContent = ok
+      ? `👌 ${items.length === 1 ? 'Con esta regla' : `Con estas ${items.length} reglas`} el sorteo funciona.`
+      : '⚠️ Con estas reglas el sorteo no se puede hacer. Quitá alguna.';
   }
 
   /* ---------- Sorteo ---------- */
@@ -288,14 +366,15 @@
 
   /* Backtracking aleatorio: respeta las parejas fijas,
      y el resto sale al azar de verdad. */
-  function solve(avoidPairs) {
+  function solve(avoidPairs, forcedRules = state.forced, blockedRules = state.blocked) {
     const ids = state.participants.map(p => p.id);
-    const forced = Object.fromEntries(state.forced.map(r => [r.from, r.to]));
+    const forced = Object.fromEntries(forcedRules.map(r => [r.from, r.to]));
     const forcedTargets = new Set(Object.values(forced));
+    const isBlocked = (g, r) => blockedRules.some(b => b.from === g && b.to === r);
 
     const options = g => {
       if (forced[g]) return [forced[g]];
-      return shuffle(ids.filter(r => r !== g && !forcedTargets.has(r)));
+      return shuffle(ids.filter(r => r !== g && !forcedTargets.has(r) && !isBlocked(g, r)));
     };
     // Primero los más restringidos, para cortar ramas rápido
     const givers = shuffle(ids).sort((a, b) => options(a).length - options(b).length);
@@ -327,6 +406,8 @@
     if (new Set(ids.map(g => assign[g])).size !== ids.length) return 'alguien recibe dos regalos.';
     const f = state.forced.find(r => assign[r.from] !== r.to);
     if (f) return `no se respetó que ${byId(f.from).name} le regale a ${byId(f.to).name}.`;
+    const b = state.blocked.find(r => assign[r.from] === r.to);
+    if (b) return `a ${byId(b.from).name} le tocó ${byId(b.to).name} y no podía.`;
     return null;
   }
 
@@ -466,7 +547,7 @@
 
     let assign = solve(state.avoidPairs);
     if (!assign && state.avoidPairs) assign = solve(false);
-    if (!assign) { toast('😵 Con esas reglas no hay sorteo posible. Revisá las parejas fijadas.', 4500); return false; }
+    if (!assign) { toast('😵 Con esas reglas no hay sorteo posible. Revisalas en Opciones avanzadas.', 4500); return false; }
     const broken = checkRules(assign);
     if (broken) { alert('⛔ Sorteo descartado: ' + broken); return false; }
 

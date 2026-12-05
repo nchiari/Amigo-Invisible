@@ -83,19 +83,23 @@
         <summary>⚙️ Opciones avanzadas</summary>
         <p class="hint">Esto queda solo en este navegador. En los correos no aparece nada: el resultado se ve 100% al azar.</p>
 
-        <h3>🔗 Tiene que tocarle a…</h3>
-        <div class="rule-form">
-          <select id="forceFrom"></select>
-          <span class="arrow">regala a</span>
-          <select id="forceTo"></select>
-          <button id="addForce" class="btn btn--ghost btn--sm" type="button">Fijar</button>
+        <div class="rule-builder">
+          <p class="rule-builder__title">Armá una regla</p>
+          <select id="ruleFrom" aria-label="Quién regala"></select>
+          <div class="seg" role="radiogroup" aria-label="Tipo de regla">
+            <button type="button" role="radio" data-type="force" class="seg__opt seg__opt--force">✅ tiene que regalarle a</button>
+            <button type="button" role="radio" data-type="block" class="seg__opt seg__opt--block">🚫 no puede regalarle a</button>
+          </div>
+          <select id="ruleTo" aria-label="A quién"></select>
+          <label class="check"><input id="ruleMutual" type="checkbox" checked> <span id="ruleMutualLabel">Y también al revés</span></label>
+          <p id="rulePreview" class="rule-builder__preview hidden"></p>
+          <button id="addRule" class="btn btn--primary" type="button">＋ Añadir regla</button>
         </div>
-        <label class="check"><input id="forceMutual" type="checkbox" checked> Que se regalen entre sí (en los dos sentidos)</label>
-        <ul id="forceList" class="rules"></ul>
 
+        <ul id="ruleList" class="rules"></ul>
+        <p id="ruleStatus" class="rule-status hidden"></p>
 
-
-        <label class="check"><input id="avoidPairs" type="checkbox" checked> En el resto del sorteo, evitar que dos personas se regalen entre sí (no afecta a las parejas fijadas arriba)</label>
+        <label class="check check--soft"><input id="avoidPairs" type="checkbox" checked> <span>🔁 Evitar que dos personas se regalen entre sí <small>(salvo las que fijes con «tiene que regalarle a»)</small></span></label>
       </details>
     </section>
 
